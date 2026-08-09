@@ -1,0 +1,1372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AutoUPI — Intelligent International Payments</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        primary: '#1877F2',
+        'primary-dark': '#166FE5',
+        bg: '#F0F2F5',
+        'text-primary': '#1C1E21',
+        'text-secondary': '#65676B',
+        border: '#DADDE1',
+        success: '#42B72A',
+        error: '#E41E3F',
+      },
+      fontFamily: { sans: ['Inter', 'sans-serif'] },
+      borderRadius: { card: '10px', badge: '6px' },
+    }
+  }
+}
+</script>
+<style>
+  :root {
+    --primary: #1877F2;
+    --primary-dark: #166FE5;
+    --bg: #F0F2F5;
+    --white: #FFFFFF;
+    --text-primary: #1C1E21;
+    --text-secondary: #65676B;
+    --border: #DADDE1;
+    --success: #42B72A;
+    --error: #E41E3F;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text-primary); overflow-x:hidden; }
+  ::-webkit-scrollbar { width:6px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+  .sidebar-link { display:flex; align-items:center; gap:12px; padding:9px 16px; border-radius:8px; color:var(--text-secondary); font-size:14px; font-weight:500; cursor:pointer; transition:background .15s,color .15s; text-decoration:none; }
+  .sidebar-link:hover { background:#E4E6EB; color:var(--text-primary); }
+  .sidebar-link.active { background:#E7F3FF; color:var(--primary); font-weight:600; }
+  .sidebar-link i { width:20px; text-align:center; font-size:15px; }
+  .card { background:var(--white); border:1px solid var(--border); border-radius:10px; }
+  .btn-primary { background:var(--primary); color:white; border:none; padding:10px 20px; border-radius:8px; font-weight:600; font-size:14px; cursor:pointer; transition:background .15s; font-family:inherit; }
+  .btn-primary:hover { background:var(--primary-dark); }
+  .btn-secondary { background:var(--white); color:var(--text-primary); border:1px solid var(--border); padding:10px 20px; border-radius:8px; font-weight:600; font-size:14px; cursor:pointer; transition:background .15s; font-family:inherit; }
+  .btn-secondary:hover { background:var(--bg); }
+  .btn-sm { padding:6px 14px; font-size:13px; border-radius:6px; }
+  .btn-danger { background:var(--error); color:white; border:none; padding:6px 14px; border-radius:6px; font-weight:600; font-size:13px; cursor:pointer; font-family:inherit; }
+  .input-field { width:100%; padding:10px 14px; border:1px solid var(--border); border-radius:8px; font-size:14px; font-family:inherit; color:var(--text-primary); outline:none; transition:border-color .15s; }
+  .input-field:focus { border-color:var(--primary); }
+  .select-field { width:100%; padding:10px 14px; border:1px solid var(--border); border-radius:8px; font-size:14px; font-family:inherit; color:var(--text-primary); outline:none; background:white; cursor:pointer; appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24'%3E%3Cpath fill='%23656676B' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 12px center; }
+  .select-field:focus { border-color:var(--primary); }
+  .badge { display:inline-flex; align-items:center; padding:3px 10px; border-radius:6px; font-size:12px; font-weight:600; }
+  .badge-success { background:#E6F6E2; color:#2E7D32; }
+  .badge-warning { background:#FFF3E0; color:#E65100; }
+  .badge-info { background:#E7F3FF; color:#1877F2; }
+  .badge-error { background:#FDECEA; color:#C62828; }
+  .badge-neutral { background:#F0F2F5; color:var(--text-secondary); }
+  .toast-container { position:fixed; top:20px; right:20px; z-index:9999; display:flex; flex-direction:column; gap:8px; }
+  .toast { padding:12px 20px; border-radius:8px; font-size:14px; font-weight:500; box-shadow:0 2px 12px rgba(0,0,0,.12); animation:slideIn .3s ease; min-width:280px; }
+  .toast-success { background:#E6F6E2; color:#2E7D32; border:1px solid #C8E6C9; }
+  .toast-error { background:#FDECEA; color:#C62828; border:1px solid #FFCDD2; }
+  .toast-info { background:#E7F3FF; color:#1877F2; border:1px solid #BBDEFB; }
+  @keyframes slideIn { from{transform:translateX(100%);opacity:0} to{transform:translateX(0);opacity:1} }
+  @keyframes slideOut { from{transform:translateX(0);opacity:1} to{transform:translateX(100%);opacity:0} }
+  .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.4); z-index:1000; display:flex; align-items:center; justify-content:center; animation:fadeIn .2s; }
+  .modal-content { background:white; border-radius:12px; max-width:480px; width:90%; max-height:85vh; overflow-y:auto; animation:scaleIn .2s; }
+  @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+  @keyframes scaleIn { from{transform:scale(.95);opacity:0} to{transform:scale(1);opacity:1} }
+  .drawer-overlay { position:fixed; inset:0; background:rgba(0,0,0,.4); z-index:1000; animation:fadeIn .2s; }
+  .drawer { position:fixed; top:0; right:0; bottom:0; width:400px; max-width:90vw; background:white; z-index:1001; animation:slideLeft .25s ease; overflow-y:auto; box-shadow:-4px 0 24px rgba(0,0,0,.1); }
+  @keyframes slideLeft { from{transform:translateX(100%)} to{transform:translateX(0)} }
+  .notif-dropdown { position:absolute; top:100%; right:0; width:380px; max-height:480px; overflow-y:auto; background:white; border:1px solid var(--border); border-radius:10px; box-shadow:0 4px 24px rgba(0,0,0,.12); z-index:500; }
+  .notif-item { padding:14px 16px; border-bottom:1px solid #F0F2F5; cursor:pointer; transition:background .15s; }
+  .notif-item:hover { background:#F7F8FA; }
+  .notif-item.unread { background:#F0F6FF; }
+  .notif-item.unread:hover { background:#E7F0FF; }
+  .step-indicator { display:flex; align-items:center; gap:0; }
+  .step-dot { width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; border:2px solid var(--border); color:var(--text-secondary); background:white; flex-shrink:0; }
+  .step-dot.active { border-color:var(--primary); color:var(--primary); background:#E7F3FF; }
+  .step-dot.done { border-color:var(--success); color:white; background:var(--success); }
+  .step-line { flex:1; height:2px; background:var(--border); min-width:20px; }
+  .step-line.done { background:var(--success); }
+  .chat-bubble { max-width:80%; padding:12px 16px; border-radius:12px; font-size:14px; line-height:1.5; }
+  .chat-user { background:var(--primary); color:white; margin-left:auto; border-bottom-right-radius:4px; }
+  .chat-bot { background:#F0F2F5; color:var(--text-primary); border-bottom-left-radius:4px; }
+  .agent-timeline { position:relative; padding-left:28px; }
+  .agent-timeline::before { content:''; position:absolute; left:9px; top:4px; bottom:4px; width:2px; background:var(--border); }
+  .agent-timeline-item { position:relative; padding-bottom:20px; }
+  .agent-timeline-item::before { content:''; position:absolute; left:-23px; top:4px; width:12px; height:12px; border-radius:50%; background:var(--border); border:2px solid white; }
+  .agent-timeline-item.done::before { background:var(--success); }
+  .agent-timeline-item.active::before { background:var(--primary); box-shadow:0 0 0 4px rgba(24,119,242,.2); }
+  .bottom-nav { display:none; position:fixed; bottom:0; left:0; right:0; background:white; border-top:1px solid var(--border); z-index:100; padding:6px 0 env(safe-area-inset-bottom); }
+  .bottom-nav-item { display:flex; flex-direction:column; align-items:center; gap:2px; font-size:10px; color:var(--text-secondary); cursor:pointer; padding:4px 0; flex:1; }
+  .bottom-nav-item.active { color:var(--primary); }
+  .bottom-nav-item i { font-size:18px; }
+  @media(max-width:768px) {
+    .bottom-nav { display:flex; }
+    .sidebar-desktop { display:none !important; }
+    .main-content { margin-left:0 !important; padding-bottom:70px !important; }
+  }
+  @media(min-width:769px) {
+    .mobile-header { display:none !important; }
+    .mobile-drawer-overlay { display:none !important; }
+  }
+  .demo-step { opacity:.3; transition:opacity .5s ease; }
+  .demo-step.active { opacity:1; }
+  .demo-step.done { opacity:.7; }
+  .progress-bar { height:6px; background:#E4E6EB; border-radius:3px; overflow:hidden; }
+  .progress-bar-fill { height:100%; border-radius:3px; transition:width .5s ease; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toast-container" id="toasts"></div>
+
+<script>
+// ===================================================================
+// MOCK DATA — separated from UI components
+// ===================================================================
+const MockData = {
+  user: { name: 'Ridhi', balance: 184250, kycStatus: 'verified', riskProfile: 'low', transferLimit: 500000, transferUsed: 50000 },
+  currentRate: 83.42,
+  targetRate: 84.00,
+  sevenDayRates: [82.80, 82.95, 83.10, 83.25, 83.05, 83.38, 83.42],
+  sevenDayLabels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Today'],
+  transactions: [
+    { id: 'TXN001', recipient: 'John Doe', country: 'USA', flag: '🇺🇸', sendAmount: 50000, receiveAmount: 599.80, currency: 'USD', rate: 83.38, fee: 75, purpose: 'Family support', timingUsed: true, status: 'completed', date: '2025-01-15', type: 'international' },
+    { id: 'TXN002', recipient: 'Sarah Smith', country: 'UK', flag: '🇬🇧', sendAmount: 12500, receiveAmount: 115.20, currency: 'GBP', rate: 108.50, fee: 50, purpose: 'Education', timingUsed: false, status: 'completed', date: '2025-01-12', type: 'international' },
+    { id: 'TXN003', recipient: 'Wei Chen', country: 'Singapore', flag: '🇸🇬', sendAmount: 8200, receiveAmount: 133, currency: 'SGD', rate: 61.65, fee: 40, purpose: 'Business', timingUsed: false, status: 'pending', date: '2025-01-18', type: 'international' },
+    { id: 'TXN004', recipient: 'Priya Sharma', country: 'India', flag: '🇮🇳', sendAmount: 5000, receiveAmount: 5000, currency: 'INR', rate: 1, fee: 0, purpose: 'Personal', timingUsed: false, status: 'completed', date: '2025-01-17', type: 'received' },
+    { id: 'TXN005', recipient: 'Mike Johnson', country: 'USA', flag: '🇺🇸', sendAmount: 25000, receiveAmount: 298.50, currency: 'USD', rate: 83.75, fee: 60, purpose: 'Freelance', timingUsed: true, status: 'completed', date: '2025-01-10', type: 'international' },
+  ],
+  scheduledTransfers: [
+    { id: 'SCH001', recipient: 'John Doe', country: 'USA', flag: '🇺🇸', amount: 50000, targetRate: 84.00, currentRate: 83.42, status: 'monitoring', condition: 'rate', expiry: '2025-01-25', created: '2025-01-18', currency: 'USD' },
+    { id: 'SCH002', recipient: 'Sarah Smith', country: 'UK', flag: '🇬🇧', amount: 20000, targetRate: 107.50, currentRate: 108.50, status: 'scheduled', condition: 'time', scheduledTime: '2025-01-20T10:00:00', created: '2025-01-18', currency: 'GBP' },
+  ],
+  notifications: [
+    { id: 'N1', type: 'rate-alert', title: 'Favourable transfer window', message: 'USD/INR has moved into your preferred range. Suggested action: Review your ₹50,000 USA transfer.', time: '2 min ago', read: false, action: 'transfer-opportunity', transferId: 'SCH001' },
+    { id: 'N2', type: 'rate-target', title: 'Rate target reached', message: 'Your target of ₹84.00/USD has been reached for your scheduled transfer.', time: '5 min ago', read: false, action: 'transfer-opportunity', transferId: 'SCH001' },
+    { id: 'N3', type: 'scheduled', title: 'Scheduled transfer ready', message: 'Your scheduled USA transfer is ready for confirmation.', time: '1 hour ago', read: false, action: null },
+    { id: 'N4', type: 'agent', title: 'Agent payment completed', message: 'FX API payment of $0.002 USDC was settled successfully.', time: '2 hours ago', read: true, action: null },
+    { id: 'N5', type: 'x402', title: 'x402 payment confirmed', message: 'Your autonomous API payment was successfully settled on Algorand.', time: '2 hours ago', read: true, action: null },
+    { id: 'N6', type: 'expiry', title: 'Rate alert expiring soon', message: 'Your transfer timing alert expires tomorrow. Extend or execute your transfer.', time: '5 hours ago', read: true, action: null },
+  ],
+  agentActivity: [
+    { time: '14:42:04', action: 'API response received', detail: 'FX rate data processed', status: 'done' },
+    { time: '14:42:03', action: 'Algorand transaction confirmed', detail: 'USDC ASA settlement complete', status: 'done' },
+    { time: '14:42:02', action: '$0.002 USDC authorized', detail: 'x402 payment initiated', status: 'done' },
+    { time: '14:42:01', action: 'HTTP 402 received', detail: 'Payment required for FX API', status: 'done' },
+    { time: '14:42:01', action: 'FX API requested', detail: 'Current USD/INR rate needed', status: 'done' },
+    { time: '14:42:00', action: 'Monitoring USD/INR', detail: 'Checking rate conditions', status: 'done' },
+    { time: '14:41:55', action: 'Rate target reached', detail: '₹84.00 threshold met', status: 'done' },
+    { time: '14:41:50', action: 'Transfer recommendation generated', detail: 'Suggested favourable window', status: 'done' },
+  ],
+  agentWallet: { balance: 248.42, network: 'Algorand Testnet', asset: 'USDC ASA', address: 'ALGO7XK...R8F2A', dailyLimit: 10, dailySpent: 0.084 },
+  agentPayments: [
+    { api: 'FX Rates API', amount: -0.002, time: '14:42:03', txHash: '0xf3a2...8b1c' },
+    { api: 'Risk Assessment API', amount: -0.005, time: '14:42:05', txHash: '0x7c1d...4e2a' },
+    { api: 'Tax & Fee API', amount: -0.003, time: '14:42:06', txHash: '0xa9b3...1f7d' },
+    { api: 'Compliance Screening API', amount: -0.004, time: '14:42:08', txHash: '0xd2e8...6c3f' },
+  ],
+  apiMarketplace: [
+    { name: 'FX Rates API', price: 0.002, responseTime: '45ms', reliability: '99.9%', category: 'Market Data', x402: true, calls: 847 },
+    { name: 'Risk Assessment API', price: 0.005, responseTime: '120ms', reliability: '99.7%', category: 'Compliance', x402: true, calls: 423 },
+    { name: 'Tax & Fee API', price: 0.003, responseTime: '80ms', reliability: '99.8%', category: 'Calculation', x402: true, calls: 651 },
+    { name: 'Currency Conversion API', price: 0.001, responseTime: '30ms', reliability: '99.9%', category: 'Market Data', x402: true, calls: 1204 },
+    { name: 'Compliance Screening API', price: 0.004, responseTime: '200ms', reliability: '99.5%', category: 'Compliance', x402: true, calls: 312 },
+  ],
+  countries: [
+    { name: 'United States', code: 'US', flag: '🇺🇸', currency: 'USD' },
+    { name: 'United Kingdom', code: 'GB', flag: '🇬🇧', currency: 'GBP' },
+    { name: 'Singapore', code: 'SG', flag: '🇸🇬', currency: 'SGD' },
+    { name: 'UAE', code: 'AE', flag: '🇦🇪', currency: 'AED' },
+    { name: 'Canada', code: 'CA', flag: '🇨🇦', currency: 'CAD' },
+    { name: 'Australia', code: 'AU', flag: '🇦🇺', currency: 'AUD' },
+  ],
+  chatResponses: {
+    'how much': 'For a ₹50,000 transfer to the USA at the current rate of ₹83.42/USD, the estimated recipient amount is $599.80 after a ₹75 fee.',
+    'fx rate': 'The current USD/INR rate is ₹83.42. The 7-day average is ₹83.21.',
+    'good time': 'Your current estimated USD/INR rate is ₹83.42. Your recent monitored range is ₹82.90–₹84.00. You can either send now or ask AutoUPI to monitor for a more favourable rate.',
+    'rate alert': 'Done. I\'ll monitor the selected rate condition for your ₹50,000 USA transfer for the next 7 days.',
+    'scheduled': 'You have 2 scheduled transfers:\n\n1. USA — ₹50,000 (Monitoring for ₹84.00/USD)\n2. UK — ₹20,000 (Scheduled for Jan 20, 10:00 AM)',
+    'pending': 'Your Singapore transfer of ₹8,200 is pending settlement. This typically completes within 1-2 business hours. The transfer is currently undergoing compliance review.',
+    'cancel': 'Which scheduled transfer would you like to cancel?\n\n1. USA — ₹50,000 (Monitoring)\n2. UK — ₹20,000 (Scheduled for Jan 20)',
+  }
+};
+
+// ===================================================================
+// UTILITY FUNCTIONS
+// ===================================================================
+function formatINR(amount) {
+  const num = Math.abs(amount);
+  const str = num.toString().split('.');
+  let intPart = str[0];
+  const decPart = str.length > 1 ? '.' + str[1].substring(0, 2) : '';
+  if (intPart.length <= 3) return '₹' + intPart + decPart;
+  const lastThree = intPart.slice(-3);
+  const rest = intPart.slice(0, -3);
+  return '₹' + rest.replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' + lastThree + decPart;
+}
+
+function formatUSD(amount) { return '$' + amount.toFixed(2); }
+
+function getTimeGreeting() {
+  const h = new Date().getHours();
+  if (h < 12) return 'Good morning';
+  if (h < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
+function getUnreadCount() { return MockData.notifications.filter(n => !n.read).length; }
+
+// ===================================================================
+// STATE
+// ===================================================================
+const State = {
+  page: 'home',
+  sendStep: 1,
+  sendData: { country: null, recipient: '', amount: 50000, purpose: '', timing: 'now', scheduleTime: '', targetRate: 84.00 },
+  rateAlertData: { amount: 50000, country: null, targetRate: 84.00, preference: 'target', expiry: '7', notifyMethods: ['in-app'] },
+  notifOpen: false,
+  mobileMenuOpen: false,
+  drawerOpen: false,
+  drawerContent: null,
+  modalOpen: false,
+  modalContent: null,
+  chatMessages: [],
+  demoRunning: false,
+  demoStep: 0,
+};
+
+// ===================================================================
+// TOAST SYSTEM
+// ===================================================================
+function showToast(message, type = 'info') {
+  const container = document.getElementById('toasts');
+  const toast = document.createElement('div');
+  toast.className = `toast toast-${type}`;
+  toast.textContent = message;
+  container.appendChild(toast);
+  setTimeout(() => { toast.style.animation = 'slideOut .3s ease forwards'; setTimeout(() => toast.remove(), 300); }, 3000);
+}
+
+// ===================================================================
+// NAVIGATION
+// ===================================================================
+function navigate(page) {
+  State.page = page;
+  State.notifOpen = false;
+  State.mobileMenuOpen = false;
+  State.drawerOpen = false;
+  State.drawerContent = null;
+  if (page === 'send') State.sendStep = 1;
+  render();
+  window.scrollTo(0, 0);
+}
+
+// ===================================================================
+// SIDEBAR
+// ===================================================================
+function renderSidebar() {
+  const links = [
+    { id: 'home', icon: 'fa-house', label: 'Home' },
+    { id: 'send', icon: 'fa-paper-plane', label: 'Send Money' },
+    { id: 'transactions', icon: 'fa-clock-rotate-left', label: 'Transactions' },
+    { id: 'insights', icon: 'fa-chart-line', label: 'Transfer Insights' },
+    { id: 'scheduled', icon: 'fa-calendar-check', label: 'Scheduled Transfers' },
+    { id: 'assistant', icon: 'fa-comment-dots', label: 'AI Assistant' },
+    { id: 'agent', icon: 'fa-robot', label: 'Agent' },
+    { id: 'wallet', icon: 'fa-wallet', label: 'Wallet' },
+    { id: 'marketplace', icon: 'fa-store', label: 'API Marketplace' },
+    { id: 'compliance', icon: 'fa-shield-halved', label: 'Compliance' },
+    { id: 'developers', icon: 'fa-code', label: 'Developers' },
+  ];
+  return `
+    <aside class="sidebar-desktop fixed top-0 left-0 bottom-0 w-[240px] bg-white border-r border-border z-50 flex flex-col" style="display:flex">
+      <div class="p-5 pb-3">
+        <div class="flex items-center gap-2.5 cursor-pointer" onclick="navigate('home')">
+          <div class="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
+            <i class="fa-solid fa-arrow-right-arrow-left text-white text-sm"></i>
+          </div>
+          <span class="font-bold text-[17px] text-text-primary">AutoUPI</span>
+        </div>
+      </div>
+      <nav class="flex-1 px-3 py-1 overflow-y-auto">
+        ${links.map(l => `<a class="sidebar-link ${State.page === l.id ? 'active' : ''}" onclick="navigate('${l.id}')"><i class="fa-solid ${l.icon}"></i><span>${l.label}</span></a>`).join('')}
+      </nav>
+      <div class="p-4 border-t border-border">
+        <a class="sidebar-link" onclick="navigate('demo')"><i class="fa-solid fa-play-circle"></i><span>Live Demo</span></a>
+      </div>
+    </aside>`;
+}
+
+// ===================================================================
+// TOP NAVBAR
+// ===================================================================
+function renderTopNav() {
+  const unread = getUnreadCount();
+  const titles = { home:'Home', send:'Send Money', transactions:'Transactions', insights:'Transfer Insights', scheduled:'Scheduled Transfers', assistant:'AI Assistant', agent:'Agent', wallet:'Agent Wallet', marketplace:'API Marketplace', compliance:'Compliance', developers:'Developers', demo:'Live Demo', 'rate-alert':'Set Rate Alert', 'transfer-opportunity':'Transfer Opportunity', notifications:'Notifications', 'x402':'x402 Activity' };
+  return `
+    <header class="mobile-header fixed top-0 left-0 right-0 bg-white border-b border-border z-40 flex items-center justify-between px-4 h-14">
+      <div class="flex items-center gap-3">
+        <button onclick="toggleMobileMenu()" class="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-bg"><i class="fa-solid fa-bars text-text-secondary"></i></button>
+        <div class="flex items-center gap-2"><div class="w-7 h-7 rounded-md bg-primary flex items-center justify-center"><i class="fa-solid fa-arrow-right-arrow-left text-white text-xs"></i></div><span class="font-bold text-[15px]">AutoUPI</span></div>
+      </div>
+      <div class="relative">
+        <button onclick="toggleNotif()" class="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-bg relative"><i class="fa-regular fa-bell text-text-secondary text-[16px]"></i>${unread > 0 ? `<span class="absolute top-1 right-1 w-[18px] h-[18px] bg-error text-white text-[10px] font-bold rounded-full flex items-center justify-center">${unread}</span>` : ''}</button>
+      </div>
+    </header>
+    <header class="hidden md:flex fixed top-0 left-[240px] right-0 bg-white border-b border-border z-40 items-center justify-between px-6 h-14">
+      <h1 class="font-semibold text-[15px] text-text-primary">${titles[State.page] || 'AutoUPI'}</h1>
+      <div class="flex items-center gap-3">
+        <div class="relative">
+          <button onclick="toggleNotif()" class="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-bg relative">
+            <i class="fa-regular fa-bell text-text-secondary text-[16px]"></i>
+            ${unread > 0 ? `<span class="absolute top-0.5 right-0.5 w-[18px] h-[18px] bg-error text-white text-[10px] font-bold rounded-full flex items-center justify-center">${unread}</span>` : ''}
+          </button>
+          ${State.notifOpen ? renderNotifDropdown() : ''}
+        </div>
+        <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white text-xs font-bold cursor-pointer">R</div>
+      </div>
+    </header>`;
+}
+
+function renderNotifDropdown() {
+  const notifs = MockData.notifications.slice(0, 5);
+  return `
+    <div class="notif-dropdown" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-border">
+        <span class="font-semibold text-[15px]">Notifications</span>
+        <button onclick="navigate('notifications')" class="text-primary text-[13px] font-medium hover:underline">View all</button>
+      </div>
+      ${notifs.map(n => `
+        <div class="notif-item ${n.read ? '' : 'unread'}" onclick="handleNotifClick('${n.id}')">
+          <div class="flex items-start gap-3">
+            <div class="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 ${n.type === 'rate-alert' || n.type === 'rate-target' ? 'bg-blue-50' : n.type === 'agent' || n.type === 'x402' ? 'bg-green-50' : 'bg-gray-50'}">
+              <i class="fa-solid ${n.type === 'rate-alert' || n.type === 'rate-target' ? 'fa-chart-line text-primary' : n.type === 'agent' || n.type === 'x402' ? 'fa-robot text-success' : n.type === 'scheduled' ? 'fa-calendar text-orange-500' : 'fa-clock text-text-secondary'} text-xs"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-[13px] font-semibold text-text-primary leading-tight">${n.title}</p>
+              <p class="text-[12px] text-text-secondary mt-0.5 leading-snug">${n.message.substring(0, 60)}...</p>
+              <p class="text-[11px] text-text-secondary mt-1">${n.time}</p>
+            </div>
+            ${!n.read ? '<div class="w-2 h-2 rounded-full bg-primary flex-shrink-0 mt-2"></div>' : ''}
+          </div>
+        </div>
+      `).join('')}
+    </div>`;
+}
+
+function toggleNotif() { State.notifOpen = !State.notifOpen; render(); }
+function toggleMobileMenu() { State.mobileMenuOpen = !State.mobileMenuOpen; render(); }
+
+function handleNotifClick(id) {
+  const n = MockData.notifications.find(x => x.id === id);
+  if (n) n.read = true;
+  State.notifOpen = false;
+  if (n && n.action === 'transfer-opportunity') { navigate('transfer-opportunity'); return; }
+  render();
+}
+
+// ===================================================================
+// MOBILE NAV
+// ===================================================================
+function renderMobileNav() {
+  const items = [
+    { id: 'home', icon: 'fa-house', label: 'Home' },
+    { id: 'send', icon: 'fa-paper-plane', label: 'Send' },
+    { id: 'transactions', icon: 'fa-clock-rotate-left', label: 'History' },
+    { id: 'insights', icon: 'fa-chart-line', label: 'Insights' },
+    { id: 'assistant', icon: 'fa-comment-dots', label: 'Assistant' },
+  ];
+  return `<nav class="bottom-nav">${items.map(i => `<div class="bottom-nav-item ${State.page === i.id ? 'active' : ''}" onclick="navigate('${i.id}')"><i class="fa-solid ${i.icon}"></i><span>${i.label}</span></div>`).join('')}</nav>`;
+}
+
+function renderMobileDrawer() {
+  if (!State.mobileMenuOpen) return '';
+  const links = [
+    { id: 'home', icon: 'fa-house', label: 'Home' },
+    { id: 'send', icon: 'fa-paper-plane', label: 'Send Money' },
+    { id: 'transactions', icon: 'fa-clock-rotate-left', label: 'Transactions' },
+    { id: 'insights', icon: 'fa-chart-line', label: 'Transfer Insights' },
+    { id: 'scheduled', icon: 'fa-calendar-check', label: 'Scheduled Transfers' },
+    { id: 'assistant', icon: 'fa-comment-dots', label: 'AI Assistant' },
+    { id: 'agent', icon: 'fa-robot', label: 'Agent' },
+    { id: 'wallet', icon: 'fa-wallet', label: 'Wallet' },
+    { id: 'marketplace', icon: 'fa-store', label: 'API Marketplace' },
+    { id: 'compliance', icon: 'fa-shield-halved', label: 'Compliance' },
+    { id: 'developers', icon: 'fa-code', label: 'Developers' },
+    { id: 'demo', icon: 'fa-play-circle', label: 'Live Demo' },
+  ];
+  return `
+    <div class="mobile-drawer-overlay drawer-overlay" onclick="toggleMobileMenu()"></div>
+    <div class="drawer" style="animation:slideLeft .25s ease">
+      <div class="p-5 pb-3 flex items-center justify-between">
+        <div class="flex items-center gap-2.5"><div class="w-8 h-8 rounded-lg bg-primary flex items-center justify-center"><i class="fa-solid fa-arrow-right-arrow-left text-white text-sm"></i></div><span class="font-bold text-[17px]">AutoUPI</span></div>
+        <button onclick="toggleMobileMenu()" class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-bg"><i class="fa-solid fa-xmark text-text-secondary"></i></button>
+      </div>
+      <nav class="px-3 py-2">${links.map(l => `<a class="sidebar-link ${State.page === l.id ? 'active' : ''}" onclick="navigate('${l.id}')"><i class="fa-solid ${l.icon}"></i><span>${l.label}</span></a>`).join('')}</nav>
+    </div>`;
+}
+
+// ===================================================================
+// DRAWER
+// ===================================================================
+function openDrawer(content) { State.drawerOpen = true; State.drawerContent = content; render(); }
+function closeDrawer() { State.drawerOpen = false; State.drawerContent = null; render(); }
+function renderDrawer() {
+  if (!State.drawerOpen) return '';
+  return `<div class="drawer-overlay" onclick="closeDrawer()"></div><div class="drawer">${State.drawerContent}</div>`;
+}
+
+// ===================================================================
+// MODAL
+// ===================================================================
+function openModal(content) { State.modalOpen = true; State.modalContent = content; render(); }
+function closeModal() { State.modalOpen = false; State.modalContent = null; render(); }
+function renderModal() {
+  if (!State.modalOpen) return '';
+  return `<div class="modal-overlay" onclick="closeModal()"><div class="modal-content" onclick="event.stopPropagation()">${State.modalContent}</div></div>`;
+}
+
+// ===================================================================
+// PAGE: HOME
+// ===================================================================
+function pageHome() {
+  const d = MockData;
+  return `
+    <div class="space-y-5">
+      <div>
+        <h2 class="text-[22px] font-bold text-text-primary">${getTimeGreeting()}, ${d.user.name}</h2>
+        <p class="text-text-secondary text-[14px] mt-1">Simple international payments, intelligently timed.</p>
+      </div>
+      <div class="card p-5">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-text-secondary text-[13px] font-medium">Available balance</span>
+          <span class="badge badge-success">Verified</span>
+        </div>
+        <p class="text-[32px] font-bold text-text-primary leading-tight">${formatINR(d.user.balance)}</p>
+        <div class="flex gap-3 mt-5">
+          <button class="btn-primary flex-1" onclick="navigate('send')"><i class="fa-solid fa-paper-plane mr-2"></i>Send Money</button>
+          <button class="btn-secondary flex-1" onclick="showToast('Receive link copied','success')"><i class="fa-solid fa-qrcode mr-2"></i>Receive</button>
+          <button class="btn-secondary" onclick="navigate('scheduled')"><i class="fa-solid fa-calendar"></i></button>
+        </div>
+      </div>
+      <div class="card p-5 cursor-pointer hover:shadow-sm transition-shadow" onclick="navigate('send')">
+        <div class="flex items-start gap-4">
+          <div class="w-11 h-11 rounded-xl bg-blue-50 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-globe text-primary text-lg"></i></div>
+          <div class="flex-1">
+            <h3 class="font-semibold text-[15px]">Send money globally</h3>
+            <p class="text-text-secondary text-[13px] mt-1 leading-relaxed">Transfer internationally with transparent rates, intelligent timing and secure payment infrastructure.</p>
+            <button class="btn-primary btn-sm mt-3">Send Internationally</button>
+          </div>
+        </div>
+      </div>
+      <div class="card p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-semibold text-[15px]">Transfer Timing</h3>
+          <span class="badge badge-success">Favourable range</span>
+        </div>
+        <div class="flex items-end gap-2 mb-1">
+          <span class="text-[28px] font-bold">USD/INR</span>
+          <span class="text-[28px] font-bold text-text-primary">₹${d.currentRate.toFixed(2)}</span>
+        </div>
+        <p class="text-text-secondary text-[13px]">Current rate is close to your preferred transfer range.</p>
+        <div class="flex gap-3 mt-4">
+          <button class="btn-secondary btn-sm" onclick="navigate('insights')">View Insights</button>
+          <button class="btn-secondary btn-sm" onclick="navigate('rate-alert')">Set Rate Alert</button>
+        </div>
+      </div>
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-semibold text-[15px]">Scheduled Transfers</h3>
+          <button class="text-primary text-[13px] font-medium hover:underline" onclick="navigate('scheduled')">View all</button>
+        </div>
+        ${d.scheduledTransfers.filter(s => s.status === 'monitoring').map(s => `
+          <div class="card p-4 mb-2">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <span class="text-xl">${s.flag}</span>
+                <div>
+                  <p class="font-medium text-[14px]">${s.country} — ${formatINR(s.amount)}</p>
+                  <p class="text-text-secondary text-[12px]">Target: ₹${s.targetRate.toFixed(2)}/USD · Current: ₹${s.currentRate.toFixed(2)}</p>
+                </div>
+              </div>
+              <span class="badge badge-info">Monitoring</span>
+            </div>
+          </div>
+        `).join('')}
+        ${d.scheduledTransfers.filter(s => s.status === 'monitoring').length === 0 ? '<div class="card p-6 text-center text-text-secondary text-[14px]">No active monitors</div>' : ''}
+      </div>
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-semibold text-[15px]">Recent Transactions</h3>
+          <button class="text-primary text-[13px] font-medium hover:underline" onclick="navigate('transactions')">View all</button>
+        </div>
+        <div class="space-y-2">
+          ${d.transactions.slice(0, 3).map(t => `
+            <div class="card p-4 flex items-center justify-between cursor-pointer hover:shadow-sm transition-shadow" onclick="openTxnDrawer('${t.id}')">
+              <div class="flex items-center gap-3">
+                <span class="text-xl">${t.flag}</span>
+                <div>
+                  <p class="font-medium text-[14px]">${t.recipient}</p>
+                  <p class="text-text-secondary text-[12px]">${t.country} · ${t.date}</p>
+                </div>
+              </div>
+              <div class="text-right">
+                <p class="font-semibold text-[14px] ${t.type === 'received' ? 'text-success' : 'text-text-primary'}">${t.type === 'received' ? '+' : '-'}${formatINR(t.sendAmount)}</p>
+                <span class="badge ${t.status === 'completed' ? 'badge-success' : t.status === 'pending' ? 'badge-warning' : 'badge-error'} text-[11px]">${t.status.charAt(0).toUpperCase() + t.status.slice(1)}</span>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+      <div class="card p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-semibold text-[15px]">Your Agent</h3>
+          <span class="badge badge-success"><i class="fa-solid fa-circle text-[6px] mr-1.5"></i>Active</span>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div><p class="text-text-secondary text-[12px]">API calls today</p><p class="text-[20px] font-bold">14</p></div>
+          <div><p class="text-text-secondary text-[12px]">Spent today</p><p class="text-[20px] font-bold">${formatUSD(0.084)}</p></div>
+        </div>
+        <button class="btn-secondary btn-sm w-full mt-4" onclick="navigate('agent')">View Agent Activity</button>
+      </div>
+    </div>`;
+}
+
+// ===================================================================
+// PAGE: SEND MONEY
+// ===================================================================
+function pageSendMoney() {
+  const s = State.sendData;
+  const stepLabels = ['Recipient', 'Amount', 'Purpose', 'Timing', 'Review'];
+  if (State.sendStep === 5) return pageSendReview();
+  const receiveAmount = s.country ? (s.amount / MockData.currentRate).toFixed(2) : '0.00';
+  const fee = s.country ? 75 : 0;
+  return `
+    <div class="max-w-lg mx-auto">
+      <div class="step-indicator mb-8">
+        ${stepLabels.map((l, i) => `<div class="step-dot ${i + 1 < State.sendStep ? 'done' : ''} ${i + 1 === State.sendStep ? 'active' : ''}">${i + 1 < State.sendStep ? '<i class="fa-solid fa-check text-[10px]"></i>' : i + 1}</div>${i < 4 ? `<div class="step-line ${i + 1 < State.sendStep ? 'done' : ''}"></div>` : ''}`).join('')}
+      </div>
+      <div class="card p-6">
+        <h2 class="text-[18px] font-bold mb-5">${stepLabels[State.sendStep - 1]}</h2>
+        ${State.sendStep === 1 ? `
+          <div class="space-y-4">
+            <div><label class="text-[13px] font-medium text-text-secondary mb-1.5 block">Country</label>
+              <select class="select-field" onchange="State.sendData.country=MockData.countries.find(c=>c.code===this.value)||null;render()">
+                <option value="">Select country</option>
+                ${MockData.countries.map(c => `<option value="${c.code}" ${s.country && s.country.code === c.code ? 'selected' : ''}>${c.flag} ${c.name}</option>`).join('')}
+              </select>
+            </div>
+            <div><label class="text-[13px] font-medium text-text-secondary mb-1.5 block">Recipient name</label>
+              <input class="input-field" placeholder="Full name" value="${s.recipient}" oninput="State.sendData.recipient=this.value">
+            </div>
+            <button class="btn-primary w-full" onclick="if(!State.sendData.country){showToast('Please select a country','error');return}navigateSendStep(2)">Continue</button>
+          </div>
+        ` : State.sendStep === 2 ? `
+          <div class="space-y-4">
+            <div><label class="text-[13px] font-medium text-text-secondary mb-1.5 block">You send</label>
+              <div class="relative"><span class="absolute left-3.5 top-1/2 -translate-y-1/2 font-semibold text-[14px] text-text-secondary">₹</span>
+                <input class="input-field pl-8" type="number" value="${s.amount}" oninput="State.sendData.amount=Number(this.value)||0;render()">
+              </div>
+              <div class="flex gap-2 mt-2">${[10000,25000,50000,100000].map(a => `<button class="btn-secondary btn-sm text-[12px]" onclick="State.sendData.amount=${a};render()">${formatINR(a)}</button>`).join('')}</div>
+            </div>
+            <div class="bg-bg rounded-lg p-4 space-y-2.5">
+              <div class="flex justify-between text-[13px]"><span class="text-text-secondary">Exchange rate</span><span class="font-medium">₹${MockData.currentRate.toFixed(2)}/USD</span></div>
+              <div class="flex justify-between text-[13px]"><span class="text-text-secondary">Estimated fee</span><span class="font-medium">${formatINR(fee)}</span></div>
+              <div class="flex justify-between text-[13px]"><span class="text-text-secondary">Settlement</span><span class="font-medium">1-2 hours</span></div>
+              <div class="border-t border-border pt-2.5 flex justify-between"><span class="text-[13px] font-medium">Recipient gets</span><span class="text-[17px] font-bold text-success">${s.country ? (s.country.currency === 'USD' ? '$' : s.country.currency === 'GBP' ? '£' : s.country.currency) : ''}${receiveAmount}</span></div>
+            </div>
+            <div class="flex gap-3"><button class="btn-secondary flex-1" onclick="navigateSendStep(1)">Back</button><button class="btn-primary flex-1" onclick="navigateSendStep(3)">Continue</button></div>
+          </div>
+        ` : State.sendStep === 3 ? `
+          <div class="space-y-4">
+            <div><label class="text-[13px] font-medium text-text-secondary mb-1.5 block">Purpose of transfer</label>
+              <div class="grid grid-cols-2 gap-2">
+                ${['Family support','Education','Business','Freelance','Medical','Other'].map(p => `<div class="card p-3 text-center cursor-pointer text-[13px] font-medium ${s.purpose === p ? 'border-primary bg-blue-50 text-primary' : 'hover:bg-bg'}" onclick="State.sendData.purpose='${p}';render()">${p}</div>`).join('')}
+              </div>
+            </div>
+            <div class="flex gap-3"><button class="btn-secondary flex-1" onclick="navigateSendStep(2)">Back</button><button class="btn-primary flex-1" onclick="if(!State.sendData.purpose){showToast('Please select a purpose','error');return}navigateSendStep(4)">Continue</button></div>
+          </div>
+        ` : State.sendStep === 4 ? `
+          <div class="space-y-4">
+            <p class="text-text-secondary text-[13px]">Choose when to send your transfer</p>
+            <div class="space-y-2">
+              ${[{id:'now',icon:'fa-bolt',title:'Send Now',desc:'Transfer immediately at current rate'},{id:'schedule',icon:'fa-clock',title:'Schedule for a specific time',desc:'Pick a date and time'},{id:'smart',icon:'fa-wand-magic-sparkles',title:'Let AutoUPI suggest a favourable time',desc:'We\'ll monitor and notify you'}].map(o => `
+                <div class="card p-4 cursor-pointer flex items-start gap-3 ${s.timing === o.id ? 'border-primary bg-blue-50' : 'hover:bg-bg'}" onclick="State.sendData.timing='${o.id}';render()">
+                  <div class="w-9 h-9 rounded-lg ${s.timing === o.id ? 'bg-primary' : 'bg-bg'} flex items-center justify-center flex-shrink-0"><i class="fa-solid ${o.icon} text-sm ${s.timing === o.id ? 'text-white' : 'text-text-secondary'}"></i></div>
+                  <div><p class="font-medium text-[14px]">${o.title}</p><p class="text-text-secondary text-[12px] mt-0.5">${o.desc}</p></div>
+                </div>
+              `).join('')}
+            </div>
+            ${s.timing === 'schedule' ? `<div class="pl-12 space-y-3 pt-1"><div><label class="text-[12px] font-medium text-text-secondary mb-1 block">Date & time</label><input type="datetime-local" class="input-field" value="${s.scheduleTime}" oninput="State.sendData.scheduleTime=this.value"></div></div>` : ''}
+            ${s.timing === 'smart' ? `<div class="pl-12 pt-1"><div class="bg-bg rounded-lg p-3"><p class="text-[12px] text-text-secondary leading-relaxed">AutoUPI will monitor the exchange rate and notify you when conditions appear favourable based on recent observed rates.</p></div></div>` : ''}
+            <div class="flex gap-3"><button class="btn-secondary flex-1" onclick="navigateSendStep(3)">Back</button><button class="btn-primary flex-1" onclick="navigateSendStep(5)">Review Transfer</button></div>
+          </div>
+        ` : ''}
+      </div>
+    </div>`;
+}
+
+function pageSendReview() {
+  const s = State.sendData;
+  const receive = (s.amount / MockData.currentRate).toFixed(2);
+  const fee = 75;
+  const timingLabel = s.timing === 'now' ? 'Immediate' : s.timing === 'schedule' ? 'Scheduled' : 'AutoUPI Suggested';
+  return `
+    <div class="max-w-lg mx-auto">
+      <div class="step-indicator mb-8">
+        ${[1,2,3,4,5].map((n, i) => `<div class="step-dot done"><i class="fa-solid fa-check text-[10px]"></i></div>${i < 4 ? '<div class="step-line done"></div>' : ''}`).join('')}
+      </div>
+      <div class="card p-6">
+        <h2 class="text-[18px] font-bold mb-5">Review Transfer</h2>
+        <div class="space-y-4">
+          <div class="flex justify-between text-[14px]"><span class="text-text-secondary">Recipient</span><span class="font-medium">${s.recipient || 'John Doe'}</span></div>
+          <div class="flex justify-between text-[14px]"><span class="text-text-secondary">Country</span><span class="font-medium">${s.country ? s.country.flag + ' ' + s.country.name : 'USA'}</span></div>
+          <div class="border-t border-border pt-4"></div>
+          <div class="flex justify-between text-[14px]"><span class="text-text-secondary">You send</span><span class="font-semibold text-[16px]">${formatINR(s.amount)}</span></div>
+          <div class="flex justify-between text-[14px]"><span class="text-text-secondary">Exchange rate</span><span class="font-medium">₹${MockData.currentRate.toFixed(2)}/USD</span></div>
+          <div class="flex justify-between text-[14px]"><span class="text-text-secondary">Fee</span><span class="font-medium">${formatINR(fee)}</span></div>
+          <div class="flex justify-between text-[14px]"><span class="text-text-secondary">Recipient gets</span><span class="font-bold text-[18px] text-success">$${receive}</span></div>
+          <div class="border-t border-border pt-4"></div>
+          <div class="flex justify-between text-[14px]"><span class="text-text-secondary">Purpose</span><span class="font-medium">${s.purpose}</span></div>
+          <div class="flex justify-between text-[14px]"><span class="text-text-secondary">Timing</span><span class="font-medium">${timingLabel}</span></div>
+          ${s.timing === 'schedule' && s.scheduleTime ? `<div class="flex justify-between text-[14px]"><span class="text-text-secondary">Scheduled for</span><span class="font-medium">${new Date(s.scheduleTime).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})}</span></div>` : ''}
+          ${s.timing === 'smart' ? `<div class="bg-blue-50 rounded-lg p-3"><p class="text-[12px] text-primary leading-relaxed"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i>AutoUPI will monitor rates and notify you when a favourable window is identified.</p></div>` : ''}
+          <div class="flex gap-3 pt-2">
+            <button class="btn-secondary flex-1" onclick="navigateSendStep(4)">Back</button>
+            ${s.timing === 'smart' ? `<button class="btn-primary flex-1" onclick="showToast('Transfer monitoring started. You will be notified.','success');navigate('scheduled')">Start Monitoring</button>` : `<button class="btn-primary flex-1" onclick="confirmTransfer()">Confirm & Send</button>`}
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function navigateSendStep(step) { State.sendStep = step; render(); window.scrollTo(0, 0); }
+
+function confirmTransfer() {
+  showToast('Transfer initiated successfully', 'success');
+  MockData.transactions.unshift({ id: 'TXN' + Date.now(), recipient: State.sendData.recipient || 'John Doe', country: State.sendData.country ? State.sendData.country.name : 'USA', flag: State.sendData.country ? State.sendData.country.flag : '🇺🇸', sendAmount: State.sendData.amount, receiveAmount: (State.sendData.amount / MockData.currentRate).toFixed(2), currency: 'USD', rate: MockData.currentRate, fee: 75, purpose: State.sendData.purpose, timingUsed: State.sendData.timing === 'smart', status: 'pending', date: new Date().toISOString().split('T')[0], type: 'international' });
+  setTimeout(() => navigate('transactions'), 500);
+}
+
+// ===================================================================
+// PAGE: TRANSFER INSIGHTS
+// ===================================================================
+function pageInsights() {
+  const d = MockData;
+  const diff = (d.targetRate - d.currentRate).toFixed(2);
+  return `
+    <div class="max-w-2xl mx-auto space-y-5">
+      <div><h2 class="text-[20px] font-bold">Find a better time to transfer</h2><p class="text-text-secondary text-[14px] mt-1">Based on recent observed exchange-rate movement</p></div>
+      <div class="grid grid-cols-3 gap-3">
+        <div class="card p-4 text-center"><p class="text-text-secondary text-[12px] mb-1">Current USD/INR</p><p class="text-[22px] font-bold">₹${d.currentRate.toFixed(2)}</p></div>
+        <div class="card p-4 text-center"><p class="text-text-secondary text-[12px] mb-1">Your target</p><p class="text-[22px] font-bold text-primary">₹${d.targetRate.toFixed(2)}</p></div>
+        <div class="card p-4 text-center"><p class="text-text-secondary text-[12px] mb-1">Difference</p><p class="text-[22px] font-bold text-success">+₹${diff}</p></div>
+      </div>
+      <div class="card p-5">
+        <h3 class="font-semibold text-[15px] mb-4">7-Day Rate Trend</h3>
+        <div style="height:220px"><canvas id="fxChart"></canvas></div>
+      </div>
+      <div class="card p-5 border-l-4 border-primary">
+        <div class="flex items-center gap-2 mb-2"><i class="fa-solid fa-wand-magic-sparkles text-primary text-sm"></i><h3 class="font-semibold text-[15px]">AutoUPI Suggestion</h3></div>
+        <p class="text-text-secondary text-[14px] leading-relaxed">Current conditions are within your selected monitoring range.</p>
+        <div class="flex items-center gap-2 mt-2"><span class="badge badge-info">MONITORING</span></div>
+        <div class="mt-3 bg-bg rounded-lg p-3"><p class="text-[13px]">Estimated potential improvement: <span class="font-semibold text-success">+₹350 on ₹50,000</span></p><p class="text-[11px] text-text-secondary mt-1">This is an estimate based on recent observed rates, not a guaranteed prediction.</p></div>
+        <div class="bg-bg rounded-lg p-3 mt-3"><p class="text-[12px] text-text-secondary leading-relaxed"><i class="fa-solid fa-circle-info text-text-secondary mr-1"></i>AutoUPI monitors recent exchange-rate movement and identifies a potentially favourable transfer window. It cannot guarantee future rates.</p></div>
+        <div class="flex gap-3 mt-4">
+          <button class="btn-primary btn-sm" onclick="navigate('rate-alert')">Set Rate Alert</button>
+          <button class="btn-secondary btn-sm" onclick="navigate('scheduled')">Schedule Transfer</button>
+          <button class="btn-secondary btn-sm" onclick="navigate('send')">Send Now</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function initFXChart() {
+  const canvas = document.getElementById('fxChart');
+  if (!canvas) return;
+  const avg = MockData.sevenDayRates.reduce((a, b) => a + b, 0) / MockData.sevenDayRates.length;
+  new Chart(canvas, {
+    type: 'line',
+    data: {
+      labels: MockData.sevenDayLabels,
+      datasets: [
+        { label: 'USD/INR', data: MockData.sevenDayRates, borderColor: '#1877F2', backgroundColor: 'rgba(24,119,242,0.08)', fill: true, tension: 0.3, pointRadius: 4, pointBackgroundColor: '#1877F2', borderWidth: 2 },
+        { label: '7-Day Avg', data: Array(7).fill(avg), borderColor: '#DADDE1', borderDash: [5, 5], pointRadius: 0, borderWidth: 1, fill: false },
+        { label: 'Your Target', data: Array(7).fill(84.00), borderColor: '#42B72A', borderDash: [3, 3], pointRadius: 0, borderWidth: 1.5, fill: false },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, pointStyle: 'circle', padding: 16, font: { size: 12, family: 'Inter' } } } },
+      scales: { y: { min: 82.5, max: 84.5, grid: { color: '#F0F2F5' }, ticks: { font: { size: 11, family: 'Inter' }, callback: v => '₹' + v.toFixed(2) } }, x: { grid: { display: false }, ticks: { font: { size: 11, family: 'Inter' } } } }
+    }
+  });
+}
+
+// ===================================================================
+// PAGE: RATE ALERT
+// ===================================================================
+function pageRateAlert() {
+  const r = State.rateAlertData;
+  return `
+    <div class="max-w-lg mx-auto">
+      <div class="card p-6">
+        <h2 class="text-[18px] font-bold mb-1">Set your transfer target</h2>
+        <p class="text-text-secondary text-[13px] mb-5">We'll notify you when conditions are met</p>
+        <div class="space-y-4">
+          <div><label class="text-[13px] font-medium text-text-secondary mb-1.5 block">Amount</label>
+            <div class="relative"><span class="absolute left-3.5 top-1/2 -translate-y-1/2 font-semibold text-[14px] text-text-secondary">₹</span><input class="input-field pl-8" type="number" value="${r.amount}" oninput="State.rateAlertData.amount=Number(this.value)||0"></div>
+          </div>
+          <div><label class="text-[13px] font-medium text-text-secondary mb-1.5 block">Destination</label>
+            <select class="select-field" onchange="State.rateAlertData.country=MockData.countries.find(c=>c.code===this.value)||null"><option value="">Select country</option>${MockData.countries.map(c => `<option value="${c.code}" ${r.country && r.country.code === c.code ? 'selected' : ''}>${c.flag} ${c.name}</option>`).join('')}</select>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="text-[13px] font-medium text-text-secondary mb-1.5 block">Current rate</label><input class="input-field bg-bg" value="₹${MockData.currentRate.toFixed(2)}" disabled></div>
+            <div><label class="text-[13px] font-medium text-text-secondary mb-1.5 block">Target rate</label>
+              <div class="relative"><span class="absolute left-3.5 top-1/2 -translate-y-1/2 font-semibold text-[14px] text-text-secondary">₹</span><input class="input-field pl-8" type="number" step="0.01" value="${r.targetRate}" oninput="State.rateAlertData.targetRate=Number(this.value)||0"></div>
+            </div>
+          </div>
+          <div><label class="text-[13px] font-medium text-text-secondary mb-2 block">Alert preference</label>
+            <div class="space-y-2">
+              <label class="card p-3 flex items-center gap-3 cursor-pointer ${r.preference === 'target' ? 'border-primary bg-blue-50' : 'hover:bg-bg'}"><input type="radio" name="pref" ${r.preference === 'target' ? 'checked' : ''} onchange="State.rateAlertData.preference='target';render()" class="accent-primary"><span class="text-[13px]">Notify me when my target rate is reached</span></label>
+              <label class="card p-3 flex items-center gap-3 cursor-pointer ${r.preference === 'smart' ? 'border-primary bg-blue-50' : 'hover:bg-bg'}"><input type="radio" name="pref" ${r.preference === 'smart' ? 'checked' : ''} onchange="State.rateAlertData.preference='smart';render()" class="accent-primary"><span class="text-[13px]">Notify me when AutoUPI identifies a favourable transfer window</span></label>
+            </div>
+          </div>
+          <div><label class="text-[13px] font-medium text-text-secondary mb-1.5 block">Expiry</label>
+            <div class="flex gap-2">${['7','14','30'].map(d => `<button class="btn-secondary btn-sm flex-1 ${r.expiry === d ? 'border-primary bg-blue-50 text-primary' : ''}" onclick="State.rateAlertData.expiry='${d}';render()">${d} days</button>`).join('')}</div>
+          </div>
+          <div><label class="text-[13px] font-medium text-text-secondary mb-2 block">Notification methods</label>
+            <div class="flex gap-3">${['in-app','Push notification','Email'].map(m => `<label class="flex items-center gap-2 text-[13px] cursor-pointer"><input type="checkbox" ${r.notifyMethods.includes(m.toLowerCase().replace(' ','-')) || (m === 'in-app' && r.notifyMethods.includes('in-app')) ? 'checked' : ''} onchange="toggleNotifyMethod('${m}')" class="accent-primary">${m}</label>`).join('')}</div>
+          </div>
+          <div class="bg-bg rounded-lg p-3"><p class="text-[12px] text-text-secondary"><i class="fa-solid fa-circle-info mr-1"></i>You'll be notified when your selected transfer condition is reached.</p></div>
+          <button class="btn-primary w-full" onclick="createRateAlert()">Start Monitoring</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function toggleNotifyMethod(m) {
+  const key = m.toLowerCase().replace(' ', '-');
+  const arr = State.rateAlertData.notifyMethods;
+  const idx = arr.indexOf(key);
+  if (idx > -1) arr.splice(idx, 1); else arr.push(key);
+  render();
+}
+
+function createRateAlert() {
+  if (!State.rateAlertData.country) { showToast('Please select a destination', 'error'); return; }
+  showToast('Rate alert created', 'success');
+  MockData.scheduledTransfers.push({ id: 'SCH' + Date.now(), recipient: 'Pending', country: State.rateAlertData.country.name, flag: State.rateAlertData.country.flag, amount: State.rateAlertData.amount, targetRate: State.rateAlertData.targetRate, currentRate: MockData.currentRate, status: 'monitoring', condition: 'rate', expiry: new Date(Date.now() + parseInt(State.rateAlertData.expiry) * 86400000).toISOString().split('T')[0], created: new Date().toISOString().split('T')[0], currency: State.rateAlertData.country.currency });
+  setTimeout(() => navigate('scheduled'), 500);
+}
+
+// ===================================================================
+// PAGE: SCHEDULED TRANSFERS
+// ===================================================================
+function pageScheduled() {
+  const statusColors = { monitoring: 'badge-info', 'target-reached': 'badge-success', scheduled: 'badge-warning', triggered: 'badge-info', completed: 'badge-success', cancelled: 'badge-neutral' };
+  return `
+    <div class="space-y-5">
+      <div class="flex items-center justify-between">
+        <div><h2 class="text-[20px] font-bold">Scheduled Transfers</h2><p class="text-text-secondary text-[14px] mt-1">Manage your pending and monitored transfers</p></div>
+        <button class="btn-primary btn-sm" onclick="navigate('rate-alert')"><i class="fa-solid fa-plus mr-1.5"></i>Schedule Transfer</button>
+      </div>
+      ${MockData.scheduledTransfers.length === 0 ? '<div class="card p-12 text-center"><i class="fa-regular fa-calendar text-3xl text-border mb-3"></i><p class="text-text-secondary text-[14px]">No scheduled transfers</p><button class="btn-primary btn-sm mt-4" onclick="navigate(\'rate-alert\')">Create One</button></div>' : ''}
+      <div class="space-y-3">
+        ${MockData.scheduledTransfers.map(s => `
+          <div class="card p-5">
+            <div class="flex items-start justify-between mb-3">
+              <div class="flex items-center gap-3">
+                <span class="text-2xl">${s.flag}</span>
+                <div>
+                  <p class="font-semibold text-[15px]">${s.country} — ${formatINR(s.amount)}</p>
+                  <p class="text-text-secondary text-[13px]">${s.condition === 'rate' ? `Send when ${s.currency}/INR reaches ₹${s.targetRate.toFixed(2)}` : `Send at ${new Date(s.scheduledTime).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})}`}</p>
+                </div>
+              </div>
+              <span class="badge ${statusColors[s.status] || 'badge-neutral'}">${s.status.replace('-',' ').replace(/\b\w/g, c => c.toUpperCase())}</span>
+            </div>
+            <div class="grid grid-cols-3 gap-4 mb-4">
+              <div><p class="text-[11px] text-text-secondary uppercase tracking-wide">Target</p><p class="font-semibold text-[14px]">₹${s.targetRate.toFixed(2)}</p></div>
+              <div><p class="text-[11px] text-text-secondary uppercase tracking-wide">Current</p><p class="font-semibold text-[14px]">₹${s.currentRate.toFixed(2)}</p></div>
+              <div><p class="text-[11px] text-text-secondary uppercase tracking-wide">Expiry</p><p class="font-semibold text-[14px]">${s.expiry}</p></div>
+            </div>
+            ${s.status === 'monitoring' ? `
+              <div class="agent-timeline mb-4">
+                <div class="agent-timeline-item done"><p class="text-[12px] font-medium">Alert created</p><p class="text-[11px] text-text-secondary">${s.created}</p></div>
+                <div class="agent-timeline-item active"><p class="text-[12px] font-medium">Monitoring rate</p><p class="text-[11px] text-text-secondary">Waiting for target</p></div>
+                <div class="agent-timeline-item"><p class="text-[12px] font-medium text-text-secondary">Target reached</p></div>
+                <div class="agent-timeline-item"><p class="text-[12px] font-medium text-text-secondary">Transfer triggered</p></div>
+              </div>
+            ` : ''}
+            <div class="flex gap-2">
+              <button class="btn-primary btn-sm" onclick="navigate('send');State.sendData.amount=${s.amount}">Send Now</button>
+              <button class="btn-secondary btn-sm" onclick="showToast('Edit modal — prototype','info')"><i class="fa-solid fa-pen text-[11px]"></i> Edit</button>
+              <button class="btn-secondary btn-sm" onclick="showToast('Paused','info')"><i class="fa-solid fa-pause text-[11px]"></i> Pause</button>
+              <button class="btn-secondary btn-sm text-error" onclick="showToast('Cancelled','info')"><i class="fa-solid fa-xmark text-[11px]"></i> Cancel</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>`;
+}
+
+// ===================================================================
+// PAGE: NOTIFICATIONS
+// ===================================================================
+function pageNotifications() {
+  return `
+    <div class="max-w-2xl mx-auto space-y-5">
+      <div class="flex items-center justify-between">
+        <div><h2 class="text-[20px] font-bold">Notifications</h2><p class="text-text-secondary text-[14px] mt-1">${getUnreadCount()} unread</p></div>
+        <button class="btn-secondary btn-sm" onclick="MockData.notifications.forEach(n=>n.read=true);render()">Mark all read</button>
+      </div>
+      <div class="space-y-2">
+        ${MockData.notifications.map(n => `
+          <div class="card p-4 cursor-pointer hover:shadow-sm transition-shadow ${!n.read ? 'border-l-4 border-l-primary bg-blue-50/30' : ''}" onclick="handleNotifClick('${n.id}')">
+            <div class="flex items-start gap-3">
+              <div class="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 ${n.type === 'rate-alert' || n.type === 'rate-target' ? 'bg-blue-50' : n.type === 'agent' || n.type === 'x402' ? 'bg-green-50' : 'bg-gray-50'}">
+                <i class="fa-solid ${n.type === 'rate-alert' || n.type === 'rate-target' ? 'fa-chart-line text-primary' : n.type === 'agent' || n.type === 'x402' ? 'fa-robot text-success' : n.type === 'scheduled' ? 'fa-calendar text-orange-500' : 'fa-clock text-text-secondary'} text-sm"></i>
+              </div>
+              <div class="flex-1">
+                <div class="flex items-start justify-between">
+                  <p class="font-semibold text-[14px]">${n.title}</p>
+                  <span class="text-[11px] text-text-secondary flex-shrink-0 ml-3">${n.time}</span>
+                </div>
+                <p class="text-text-secondary text-[13px] mt-1 leading-relaxed">${n.message}</p>
+                ${n.action === 'transfer-opportunity' ? '<div class="flex gap-2 mt-3"><button class="btn-primary btn-sm" onclick="event.stopPropagation();navigate(\'transfer-opportunity\')">Send Now</button><button class="btn-secondary btn-sm" onclick="event.stopPropagation();showToast(\'Payment scheduled\',\'success\')">Schedule</button></div>' : ''}
+              </div>
+              ${!n.read ? '<div class="w-2.5 h-2.5 rounded-full bg-primary flex-shrink-0 mt-1.5"></div>' : ''}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>`;
+}
+
+// ===================================================================
+// PAGE: TRANSFER OPPORTUNITY
+// ===================================================================
+function pageTransferOpportunity() {
+  const receive = (50000 / 84.00).toFixed(2);
+  return `
+    <div class="max-w-lg mx-auto space-y-5">
+      <button class="text-text-secondary text-[13px] hover:text-text-primary" onclick="navigate('notifications')"><i class="fa-solid fa-arrow-left mr-1"></i>Back to notifications</button>
+      <div class="card p-6 border-l-4 border-success">
+        <div class="flex items-center gap-2 mb-1"><i class="fa-solid fa-circle-check text-success"></i><h2 class="text-[18px] font-bold">Transfer Opportunity</h2></div>
+        <p class="text-text-secondary text-[14px]">USD/INR has reached your target rate of ₹84.00.</p>
+      </div>
+      <div class="card p-5 space-y-4">
+        <h3 class="font-semibold text-[15px]">Transfer Details</h3>
+        <div class="flex justify-between text-[14px]"><span class="text-text-secondary">Your transfer</span><span class="font-medium">${formatINR(50000)}</span></div>
+        <div class="flex justify-between text-[14px]"><span class="text-text-secondary">Destination</span><span class="font-medium">🇺🇸 USA</span></div>
+        <div class="flex justify-between text-[14px]"><span class="text-text-secondary">Target rate</span><span class="font-medium">₹84.00/USD</span></div>
+        <div class="flex justify-between text-[14px]"><span class="text-text-secondary">Current rate</span><span class="font-medium text-success">₹84.00/USD</span></div>
+        <div class="border-t border-border pt-3"></div>
+        <div class="flex justify-between text-[14px]"><span class="text-text-secondary">Estimated recipient amount</span><span class="font-bold text-[18px] text-success">$${receive}</span></div>
+        <div class="flex justify-between text-[14px]"><span class="text-text-secondary">Estimated improvement</span><span class="font-semibold text-success">+₹350</span></div>
+        <div class="bg-blue-50 rounded-lg p-3"><p class="text-[13px] text-primary"><i class="fa-solid fa-circle-info mr-1"></i>Conditions currently match your target. This is based on the current observed rate, not a guaranteed outcome.</p></div>
+      </div>
+      <div class="flex gap-3">
+        <button class="btn-primary flex-1" onclick="State.sendData={country:MockData.countries[0],recipient:'John Doe',amount:50000,purpose:'Family support',timing:'now',scheduleTime:'',targetRate:84};State.sendStep=5;navigate('send')">Send Now</button>
+        <button class="btn-secondary flex-1" onclick="showToast('Payment scheduled','success');navigate('scheduled')">Schedule Payment</button>
+        <button class="btn-secondary" onclick="navigate('notifications')">Dismiss</button>
+      </div>
+    </div>`;
+}
+
+// ===================================================================
+// PAGE: TRANSACTIONS
+// ===================================================================
+function pageTransactions() {
+  const filters = ['All', 'International', 'Received', 'Pending', 'Completed', 'Failed'];
+  const [activeFilter, setActiveFilter] = [State.txFilter || 'All', (f) => { State.txFilter = f; render(); }];
+  let filtered = MockData.transactions;
+  if (activeFilter === 'International') filtered = filtered.filter(t => t.type === 'international');
+  else if (activeFilter === 'Received') filtered = filtered.filter(t => t.type === 'received');
+  else if (activeFilter === 'Pending') filtered = filtered.filter(t => t.status === 'pending');
+  else if (activeFilter === 'Completed') filtered = filtered.filter(t => t.status === 'completed');
+  else if (activeFilter === 'Failed') filtered = filtered.filter(t => t.status === 'failed');
+  return `
+    <div class="space-y-5">
+      <div><h2 class="text-[20px] font-bold">Transactions</h2><p class="text-text-secondary text-[14px] mt-1">Your transfer history</p></div>
+      <div class="flex gap-2 overflow-x-auto pb-1">${filters.map(f => `<button class="btn-sm whitespace-nowrap ${activeFilter === f ? 'btn-primary' : 'btn-secondary'}" onclick="State.txFilter='${f}';render()">${f}</button>`).join('')}</div>
+      <div class="relative mb-4"><i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-text-secondary text-sm"></i><input class="input-field pl-10" placeholder="Search transactions..." oninput="filterTransactions(this.value)"></div>
+      <div class="space-y-2" id="txnList">
+        ${filtered.length === 0 ? '<div class="card p-12 text-center"><i class="fa-regular fa-folder-open text-3xl text-border mb-3"></i><p class="text-text-secondary text-[14px]">No transactions found</p></div>' : filtered.map(t => `
+          <div class="card p-4 flex items-center justify-between cursor-pointer hover:shadow-sm transition-shadow" onclick="openTxnDrawer('${t.id}')">
+            <div class="flex items-center gap-3">
+              <span class="text-xl">${t.flag}</span>
+              <div>
+                <p class="font-medium text-[14px]">${t.recipient}</p>
+                <p class="text-text-secondary text-[12px]">${t.country} · ${t.date}${t.timingUsed ? ' · <span class="text-primary">Transfer Insight</span>' : ''}</p>
+              </div>
+            </div>
+            <div class="text-right">
+              <p class="font-semibold text-[14px] ${t.type === 'received' ? 'text-success' : 'text-text-primary'}">${t.type === 'received' ? '+' : '-'}${formatINR(t.sendAmount)}</p>
+              <span class="badge ${t.status === 'completed' ? 'badge-success' : t.status === 'pending' ? 'badge-warning' : 'badge-error'} text-[11px]">${t.status.charAt(0).toUpperCase() + t.status.slice(1)}</span>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>`;
+}
+
+function openTxnDrawer(id) {
+  const t = MockData.transactions.find(x => x.id === id);
+  if (!t) return;
+  const content = `
+    <div class="p-6">
+      <div class="flex items-center justify-between mb-6"><h3 class="font-bold text-[16px]">Transaction Details</h3><button onclick="closeDrawer()" class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-bg"><i class="fa-solid fa-xmark text-text-secondary"></i></button></div>
+      <div class="text-center mb-6">
+        <p class="text-[28px] font-bold ${t.type === 'received' ? 'text-success' : ''}">${t.type === 'received' ? '+' : '-'}${formatINR(t.sendAmount)}</p>
+        <span class="badge ${t.status === 'completed' ? 'badge-success' : t.status === 'pending' ? 'badge-warning' : 'badge-error'}">${t.status.charAt(0).toUpperCase() + t.status.slice(1)}</span>
+      </div>
+      <div class="space-y-3 text-[14px]">
+        <div class="flex justify-between"><span class="text-text-secondary">Transaction ID</span><span class="font-mono text-[13px]">${t.id}</span></div>
+        <div class="flex justify-between"><span class="text-text-secondary">Recipient</span><span class="font-medium">${t.recipient}</span></div>
+        <div class="flex justify-between"><span class="text-text-secondary">Country</span><span class="font-medium">${t.flag} ${t.country}</span></div>
+        <div class="flex justify-between"><span class="text-text-secondary">Amount sent</span><span class="font-medium">${formatINR(t.sendAmount)}</span></div>
+        <div class="flex justify-between"><span class="text-text-secondary">Amount received</span><span class="font-medium">${t.currency === 'INR' ? formatINR(t.receiveAmount) : t.currency === 'USD' ? '$' + t.receiveAmount : t.currency === 'GBP' ? '£' + t.receiveAmount : t.receiveAmount + ' ' + t.currency}</span></div>
+        <div class="flex justify-between"><span class="text-text-secondary">FX rate</span><span class="font-medium">₹${t.rate.toFixed(2)}/${t.currency}</span></div>
+        <div class="flex justify-between"><span class="text-text-secondary">Fee</span><span class="font-medium">${formatINR(t.fee)}</span></div>
+        <div class="flex justify-between"><span class="text-text-secondary">Purpose</span><span class="font-medium">${t.purpose}</span></div>
+        <div class="flex justify-between"><span class="text-text-secondary">Date</span><span class="font-medium">${t.date}</span></div>
+        <div class="border-t border-border pt-3"></div>
+        <div class="flex justify-between"><span class="text-text-secondary">Timing</span><span class="font-medium">${t.timingUsed ? 'Transfer Insight' : 'Manual'}</span></div>
+        ${t.timingUsed ? '<div class="bg-blue-50 rounded-lg p-3 text-[12px] text-primary"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Triggered by AutoUPI Transfer Insight</div>' : ''}
+        <div class="flex justify-between"><span class="text-text-secondary">KYC status</span><span class="badge badge-success text-[11px]">Verified</span></div>
+        <div class="flex justify-between"><span class="text-text-secondary">Risk status</span><span class="badge badge-success text-[11px]">Low risk</span></div>
+        <div class="flex justify-between"><span class="text-text-secondary">Settlement</span><span class="font-medium">${t.status === 'completed' ? 'Settled' : 'In progress'}</span></div>
+      </div>
+    </div>`;
+  openDrawer(content);
+}
+
+// ===================================================================
+// PAGE: AI ASSISTANT
+// ===================================================================
+function pageAssistant() {
+  const msgs = State.chatMessages;
+  const quickActions = ['How much will they receive?', "What's today's FX rate?", 'When is a good time to send?', 'Set a rate alert', 'Show my scheduled payments', 'Why is my payment pending?', 'Cancel my scheduled transfer'];
+  return `
+    <div class="flex flex-col h-[calc(100vh-56px)] md:h-[calc(100vh-56px)]">
+      <div class="flex-1 overflow-y-auto p-4 space-y-4" id="chatContainer">
+        ${msgs.length === 0 ? `
+          <div class="text-center py-12">
+            <div class="w-14 h-14 rounded-2xl bg-blue-50 flex items-center justify-center mx-auto mb-4"><i class="fa-solid fa-comment-dots text-primary text-xl"></i></div>
+            <h3 class="font-semibold text-[16px] mb-1">AutoUPI Assistant</h3>
+            <p class="text-text-secondary text-[13px] max-w-sm mx-auto">Ask about your transfers, FX rates, timing insights, or scheduled payments.</p>
+          </div>
+        ` : msgs.map(m => `<div class="flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}"><div class="chat-bubble ${m.role === 'user' ? 'chat-user' : 'chat-bot'}">${m.text.replace(/\n/g, '<br>')}</div></div>`).join('')}
+      </div>
+      <div class="border-t border-border bg-white p-4">
+        <div class="flex gap-2 overflow-x-auto pb-3 mb-3">${quickActions.map(a => `<button class="btn-secondary btn-sm whitespace-nowrap text-[12px]" onclick="sendChat('${a}')">${a}</button>`).join('')}</div>
+        <div class="flex gap-2">
+          <input class="input-field flex-1" id="chatInput" placeholder="Ask about your transfer..." onkeydown="if(event.key==='Enter')sendChatFromInput()">
+          <button class="btn-primary px-4" onclick="sendChatFromInput()"><i class="fa-solid fa-paper-plane"></i></button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function sendChatFromInput() {
+  const input = document.getElementById('chatInput');
+  if (!input || !input.value.trim()) return;
+  sendChat(input.value.trim());
+  input.value = '';
+}
+
+function sendChat(text) {
+  State.chatMessages.push({ role: 'user', text });
+  const lower = text.toLowerCase();
+  let response = 'I can help with payment-related questions. Try asking about FX rates, transfer timing, or your scheduled payments.';
+  if (lower.includes('how much')) response = MockData.chatResponses['how much'];
+  else if (lower.includes('fx rate') || lower.includes('rate') && lower.includes('today')) response = MockData.chatResponses['fx rate'];
+  else if (lower.includes('good time') || lower.includes('when') && lower.includes('send')) response = MockData.chatResponses['good time'];
+  else if (lower.includes('rate alert') || lower.includes('set') && lower.includes('alert')) response = MockData.chatResponses['rate alert'];
+  else if (lower.includes('scheduled') || lower.includes('my payment')) response = MockData.chatResponses['scheduled'];
+  else if (lower.includes('pending') || lower.includes('why')) response = MockData.chatResponses['pending'];
+  else if (lower.includes('cancel')) response = MockData.chatResponses['cancel'];
+  State.chatMessages.push({ role: 'bot', text: response });
+  render();
+  setTimeout(() => { const c = document.getElementById('chatContainer'); if (c) c.scrollTop = c.scrollHeight; }, 50);
+}
+
+// ===================================================================
+// PAGE: AGENT
+// ===================================================================
+function pageAgent() {
+  const w = MockData.agentWallet;
+  return `
+    <div class="space-y-5">
+      <div class="flex items-center justify-between">
+        <div><h2 class="text-[20px] font-bold">AutoUPI Transfer Agent</h2></div>
+        <span class="badge badge-success text-[13px]"><i class="fa-solid fa-circle text-[6px] mr-1.5"></i>ACTIVE</span>
+      </div>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="card p-4"><p class="text-text-secondary text-[12px]">Network</p><p class="font-semibold text-[14px] mt-1">${w.network}</p></div>
+        <div class="card p-4"><p class="text-text-secondary text-[12px]">Asset</p><p class="font-semibold text-[14px] mt-1">${w.asset}</p></div>
+        <div class="card p-4"><p class="text-text-secondary text-[12px]">Wallet Balance</p><p class="font-semibold text-[14px] mt-1">${formatUSD(w.balance)}</p></div>
+        <div class="card p-4"><p class="text-text-secondary text-[12px]">Spent Today</p><p class="font-semibold text-[14px] mt-1">${formatUSD(w.dailySpent)}</p></div>
+      </div>
+      <div class="card p-5">
+        <h3 class="font-semibold text-[15px] mb-4">Agent Controls</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div><label class="text-[12px] text-text-secondary">Daily spending limit</label><input class="input-field mt-1" value="$10" disabled></div>
+          <div><label class="text-[12px] text-text-secondary">Per-call limit</label><input class="input-field mt-1" value="$0.25" disabled></div>
+          <div><label class="text-[12px] text-text-secondary">Human approval above</label><input class="input-field mt-1" value="$0.25" disabled></div>
+          <div><label class="text-[12px] text-text-secondary">Auto-pay</label><div class="mt-1"><span class="badge badge-success">ON</span></div></div>
+        </div>
+        <div class="flex gap-3 mt-4">
+          <button class="btn-secondary btn-sm" onclick="showToast('Agent paused','info')"><i class="fa-solid fa-pause mr-1.5"></i>Pause Agent</button>
+          <button class="btn-secondary btn-sm" onclick="showToast('Edit modal — prototype','info')"><i class="fa-solid fa-pen mr-1.5"></i>Edit Limits</button>
+        </div>
+      </div>
+      <div class="card p-5">
+        <h3 class="font-semibold text-[15px] mb-4">Permissions</h3>
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-2">
+          ${['FX API','Risk API','Tax API','Compliance API','Currency API','Timing Engine'].map(p => `<div class="flex items-center gap-2 text-[13px]"><i class="fa-solid fa-circle-check text-success text-xs"></i>${p}</div>`).join('')}
+        </div>
+      </div>
+      <div class="card p-5">
+        <h3 class="font-semibold text-[15px] mb-4">Transfer Monitoring</h3>
+        <div class="grid grid-cols-3 gap-4 mb-4">
+          <div><p class="text-text-secondary text-[12px]">Monitored transfers</p><p class="text-[20px] font-bold">3</p></div>
+          <div><p class="text-text-secondary text-[12px]">Rate alerts</p><p class="text-[20px] font-bold">2</p></div>
+          <div><p class="text-text-secondary text-[12px]">Triggered today</p><p class="text-[20px] font-bold text-primary">1</p></div>
+        </div>
+      </div>
+      <div class="card p-5">
+        <div class="flex items-center justify-between mb-4"><h3 class="font-semibold text-[15px]">Recent Agent Actions</h3><button class="text-primary text-[13px] font-medium hover:underline" onclick="navigate('x402')">View x402 Activity</button></div>
+        <div class="agent-timeline">
+          ${MockData.agentActivity.map(a => `<div class="agent-timeline-item ${a.status}"><p class="text-[13px] font-medium">${a.action}</p><p class="text-[11px] text-text-secondary">${a.detail} · ${a.time}</p></div>`).join('')}
+        </div>
+      </div>
+    </div>`;
+}
+
+// ===================================================================
+// PAGE: X402 ACTIVITY
+// ===================================================================
+function pageX402() {
+  return `
+    <div class="max-w-2xl mx-auto space-y-5">
+      <div class="flex items-center gap-3"><span class="badge badge-neutral">Testnet</span><span class="badge badge-neutral">Demo</span></div>
+      <div><h2 class="text-[20px] font-bold">x402 Activity</h2><p class="text-text-secondary text-[14px] mt-1">Autonomous API payment flow</p></div>
+      <div class="card p-6">
+        <h3 class="font-semibold text-[15px] mb-5 text-center">Payment Flow</h3>
+        <div class="space-y-3 max-w-sm mx-auto">
+          ${[
+            { label: 'USER REQUEST', desc: '₹50,000 USA transfer', icon: 'fa-user', color: 'bg-bg text-text-secondary' },
+            { label: 'AI AGENT', desc: 'Needs current FX rate', icon: 'fa-robot', color: 'bg-blue-50 text-primary' },
+            { label: 'FX API', desc: 'HTTP 402 Payment Required · $0.002 USDC', icon: 'fa-ban', color: 'bg-red-50 text-error' },
+            { label: 'AGENT', desc: 'Authorizes payment', icon: 'fa-key', color: 'bg-blue-50 text-primary' },
+            { label: 'x402', desc: 'Payment protocol', icon: 'fa-arrow-right-arrow-left', color: 'bg-blue-50 text-primary' },
+            { label: 'ALGORAND', desc: 'USDC ASA settlement', icon: 'fa-cube', color: 'bg-green-50 text-success' },
+            { label: 'FX API', desc: '200 OK — Data returned', icon: 'fa-check', color: 'bg-green-50 text-success' },
+            { label: 'AGENT', desc: 'Receives exchange rate', icon: 'fa-robot', color: 'bg-green-50 text-success' },
+          ].map((s, i) => `
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl ${s.color} flex items-center justify-center flex-shrink-0"><i class="fa-solid ${s.icon} text-sm"></i></div>
+              <div class="flex-1"><p class="font-semibold text-[13px]">${s.label}</p><p class="text-text-secondary text-[12px]">${s.desc}</p></div>
+              ${i < 7 ? '<i class="fa-solid fa-arrow-down text-border text-xs"></i>' : ''}
+            </div>
+          `).join('')}
+        </div>
+      </div>
+      <div class="card p-5">
+        <h3 class="font-semibold text-[15px] mb-4">Timeline</h3>
+        <div class="agent-timeline">
+          ${MockData.agentActivity.map(a => `<div class="agent-timeline-item ${a.status}"><div class="flex items-center gap-3"><span class="font-mono text-[12px] text-text-secondary w-16">${a.time}</span><div><p class="text-[13px] font-medium">${a.action}</p><p class="text-[11px] text-text-secondary">${a.detail}</p></div></div></div>`).join('')}
+        </div>
+      </div>
+      <div class="card p-5 bg-bg">
+        <p class="text-[13px] text-text-secondary text-center leading-relaxed"><i class="fa-solid fa-circle-info mr-1"></i>AI agents can autonomously pay for the APIs they need. No subscriptions, no manual checkout — pay only when the API is called, settled on Algorand via USDC.</p>
+      </div>
+    </div>`;
+}
+
+// ===================================================================
+// PAGE: WALLET
+// ===================================================================
+function pageWallet() {
+  const w = MockData.agentWallet;
+  const remaining = w.dailyLimit - w.dailySpent;
+  return `
+    <div class="max-w-lg mx-auto space-y-5">
+      <div class="flex items-center gap-3"><span class="badge badge-neutral">Testnet</span><span class="badge badge-neutral">Demo</span></div>
+      <div class="card p-6 text-center">
+        <p class="text-text-secondary text-[13px] mb-1">Agent Wallet Balance</p>
+        <p class="text-[36px] font-bold">${formatUSD(w.balance)}</p>
+        <p class="text-text-secondary text-[13px] mt-1">${w.asset} · ${w.network}</p>
+        <div class="flex items-center justify-center gap-2 mt-2"><p class="font-mono text-[12px] text-text-secondary bg-bg px-3 py-1 rounded-md">${w.address}</p><button class="text-primary text-[12px] hover:underline" onclick="navigator.clipboard.writeText('${w.address}');showToast('Address copied','success')">Copy</button></div>
+      </div>
+      <div class="card p-5">
+        <h3 class="font-semibold text-[15px] mb-4">Daily Spending</h3>
+        <div class="flex justify-between text-[13px] mb-2"><span class="text-text-secondary">Spent today</span><span class="font-medium">${formatUSD(w.dailySpent)}</span></div>
+        <div class="progress-bar mb-2"><div class="progress-bar-fill bg-primary" style="width:${(w.dailySpent / w.dailyLimit * 100).toFixed(1)}%"></div></div>
+        <div class="flex justify-between text-[12px] text-text-secondary"><span>Daily limit: ${formatUSD(w.dailyLimit)}</span><span>Remaining: ${formatUSD(remaining)}</span></div>
+      </div>
+      <div class="card p-5">
+        <div class="flex items-center justify-between mb-4"><h3 class="font-semibold text-[15px]">Recent Payments</h3></div>
+        <div class="space-y-3">
+          ${MockData.agentPayments.map(p => `
+            <div class="flex items-center justify-between">
+              <div><p class="font-medium text-[14px]">${p.api}</p><p class="text-text-secondary text-[12px]">${p.time} · ${p.txHash}</p></div>
+              <span class="font-semibold text-error text-[14px]">${formatUSD(p.amount)}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+      <div class="flex gap-3">
+        <button class="btn-primary flex-1" onclick="showToast('Fund agent — prototype','info')"><i class="fa-solid fa-plus mr-1.5"></i>Fund Agent</button>
+        <button class="btn-secondary flex-1" onclick="showToast('Address copied','success')"><i class="fa-solid fa-copy mr-1.5"></i>Copy Address</button>
+      </div>
+      <div class="card p-4 bg-bg"><p class="text-[12px] text-text-secondary text-center">All wallet data shown is on testnet for demonstration purposes only.</p></div>
+    </div>`;
+}
+
+// ===================================================================
+// PAGE: API MARKETPLACE
+// ===================================================================
+function pageMarketplace() {
+  return `
+    <div class="space-y-5">
+      <div><h2 class="text-[20px] font-bold">API Marketplace</h2><p class="text-text-secondary text-[14px] mt-1">APIs your agent can pay for — no subscription, pay only per call</p></div>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        ${MockData.apiMarketplace.map(api => `
+          <div class="card p-5">
+            <div class="flex items-start justify-between mb-3">
+              <div class="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center"><i class="fa-solid fa-plug text-primary"></i></div>
+              <span class="badge badge-success text-[11px]">x402</span>
+            </div>
+            <h3 class="font-semibold text-[15px] mb-1">${api.name}</h3>
+            <p class="text-text-secondary text-[12px] mb-3">${api.category}</p>
+            <div class="flex items-baseline gap-1 mb-3"><span class="text-[22px] font-bold">${formatUSD(api.price)}</span><span class="text-text-secondary text-[13px]">/ call</span></div>
+            <div class="grid grid-cols-2 gap-2 text-[12px] mb-4">
+              <div><span class="text-text-secondary">Response:</span> <span class="font-medium">${api.responseTime}</span></div>
+              <div><span class="text-text-secondary">Reliability:</span> <span class="font-medium">${api.reliability}</span></div>
+              <div><span class="text-text-secondary">Total calls:</span> <span class="font-medium">${api.calls}</span></div>
+              <div><span class="text-text-secondary">Settlement:</span> <span class="font-medium">Algorand</span></div>
+            </div>
+            <div class="flex gap-2">
+              <button class="btn-primary btn-sm flex-1" onclick="showToast('API enabled for agent','success')">Use API</button>
+              <button class="btn-secondary btn-sm" onclick="showToast('Payment history — prototype','info')">History</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>`;
+}
+
+// ===================================================================
+// PAGE: COMPLIANCE
+// ===================================================================
+function pageCompliance() {
+  const u = MockData.user;
+  const pct = (u.transferUsed / u.transferLimit * 100).toFixed(1);
+  return `
+    <div class="max-w-2xl mx-auto space-y-5">
+      <div><h2 class="text-[20px] font-bold">Compliance</h2><p class="text-text-secondary text-[14px] mt-1">Your verification and risk status</p></div>
+      <div class="card p-5">
+        <h3 class="font-semibold text-[15px] mb-4">Identity Verification</h3>
+        <div class="space-y-3">
+          <div class="flex items-center justify-between"><div class="flex items-center gap-3"><i class="fa-solid fa-user-check text-success"></i><span class="text-[14px] font-medium">Identity</span></div><span class="badge badge-success">Verified</span></div>
+          <div class="flex items-center justify-between"><div class="flex items-center gap-3"><i class="fa-solid fa-id-card text-success"></i><span class="text-[14px] font-medium">Aadhaar</span></div><span class="badge badge-info">Demo verified</span></div>
+          <div class="flex items-center justify-between"><div class="flex items-center gap-3"><i class="fa-solid fa-building-columns text-success"></i><span class="text-[14px] font-medium">Bank Account</span></div><span class="badge badge-info">Demo verified</span></div>
+        </div>
+        <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-3 mt-4"><p class="text-[12px] text-yellow-800"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Simulated verification — production implementation requires an authorized identity verification provider.</p></div>
+      </div>
+      <div class="card p-5">
+        <h3 class="font-semibold text-[15px] mb-4">Risk Profile</h3>
+        <div class="flex items-center gap-3 mb-4"><span class="badge badge-success text-[13px]">Low Risk</span></div>
+        <div class="space-y-3 text-[14px]">
+          <div class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-success text-xs"></i>KYC verified</div>
+          <div class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-success text-xs"></i>Transaction monitoring active</div>
+          <div class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-success text-xs"></i>Purpose verification required</div>
+          <div class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-success text-xs"></i>Transfer limits applied</div>
+          <div class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-success text-xs"></i>Risk controls enabled</div>
+        </div>
+      </div>
+      <div class="card p-5">
+        <h3 class="font-semibold text-[15px] mb-4">Transfer Limit</h3>
+        <div class="flex justify-between text-[14px] mb-2"><span class="text-text-secondary">Usage</span><span class="font-medium">${formatINR(u.transferUsed)} of ${formatINR(u.transferLimit)}</span></div>
+        <div class="progress-bar mb-2"><div class="progress-bar-fill bg-primary" style="width:${pct}%"></div></div>
+        <p class="text-text-secondary text-[12px]">${pct}% used</p>
+        <div class="bg-bg rounded-lg p-3 mt-4"><p class="text-[12px] text-text-secondary leading-relaxed"><i class="fa-solid fa-circle-info mr-1"></i>Prototype limit. Production limits would depend on applicable regulations, user profile and financial institution policies. This limit alone does not prevent illicit activity — it is one part of a broader compliance framework.</p></div>
+      </div>
+    </div>`;
+}
+
+// ===================================================================
+// PAGE: DEVELOPERS
+// ===================================================================
+function pageDevelopers() {
+  return `
+    <div class="max-w-2xl mx-auto space-y-5">
+      <div><h2 class="text-[20px] font-bold">Developers</h2><p class="text-text-secondary text-[14px] mt-1">Integrate AutoUPI into your application</p></div>
+      <div class="card p-5">
+        <h3 class="font-semibold text-[15px] mb-3">API Endpoint</h3>
+        <div class="bg-bg rounded-lg p-3 flex items-center justify-between"><code class="text-[13px] font-mono">POST /api/v1/transfers</code><button class="text-primary text-[12px] hover:underline" onclick="showToast('Copied','success')">Copy</button></div>
+      </div>
+      <div class="card p-5">
+        <h3 class="font-semibold text-[15px] mb-3">x402 Integration</h3>
+        <pre class="bg-bg rounded-lg p-4 text-[12px] font-mono overflow-x-auto text-text-primary leading-relaxed">const response = await fetch('https://fx-api.example.com/rate', {
+  headers: {
+    'x402-version': '1',
+    'x402-wallet': 'ALGO7XK...R8F2A',
+    'x402-asset': 'USDC',
+    'x402-network': 'testnet'
+  }
+});
+
+if (response.status === 402) {
+  // Agent auto-pays via x402 protocol
+  await x402.pay(response);
+  // Retry the request
+  return fetch('https://fx-api.example.com/rate', {
+    headers: { 'x402-receipt': txHash }
+  });
+}</pre>
+      </div>
+      <div class="card p-5">
+        <h3 class="font-semibold text-[15px] mb-3">Resources</h3>
+        <div class="space-y-2">
+          ${['API Documentation', 'x402 Protocol Spec', 'SDK (JavaScript)', 'Algorand Integration Guide', 'Webhook Configuration'].map(r => `<div class="flex items-center justify-between p-3 rounded-lg hover:bg-bg cursor-pointer"><span class="text-[14px]">${r}</span><i class="fa-solid fa-arrow-right text-text-secondary text-xs"></i></div>`).join('')}
+        </div>
+      </div>
+    </div>`;
+}
+
+// ===================================================================
+// PAGE: LIVE DEMO
+// ===================================================================
+function pageDemo() {
+  const steps = [
+    { id: 0, label: 'User Request', desc: '₹50,000 to USA', icon: 'fa-user' },
+    { id: 1, label: 'Monitoring FX', desc: 'Agent checks rate', icon: 'fa-chart-line' },
+    { id: 2, label: 'Favourable Rate', desc: '₹84.00 detected', icon: 'fa-check-circle' },
+    { id: 3, label: 'User Notified', desc: 'Transfer insight sent', icon: 'fa-bell' },
+    { id: 4, label: 'User Confirms', desc: 'Transfer approved', icon: 'fa-thumbs-up' },
+    { id: 5, label: 'Agent Requests API', desc: 'FX API called', icon: 'fa-robot' },
+    { id: 6, label: 'HTTP 402', desc: 'Payment required', icon: 'fa-ban' },
+    { id: 7, label: 'Agent Pays $0.002', desc: 'USDC authorized', icon: 'fa-key' },
+    { id: 8, label: 'Algorand Settles', desc: 'USDC ASA', icon: 'fa-cube' },
+    { id: 9, label: 'API Responds', desc: '200 OK', icon: 'fa-check' },
+  ];
+  return `
+    <div class="space-y-5">
+      <div class="text-center">
+        <h2 class="text-[22px] font-bold">AutoUPI — Intelligent International Payments</h2>
+        <p class="text-text-secondary text-[14px] mt-1">Complete autonomous payment flow demonstration</p>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="card p-5">
+          <h3 class="font-semibold text-[14px] text-text-secondary uppercase tracking-wide mb-4">User Payment</h3>
+          <div class="space-y-3 text-[14px]">
+            <div class="flex justify-between"><span class="text-text-secondary">Send</span><span class="font-semibold">${formatINR(50000)}</span></div>
+            <div class="flex justify-between"><span class="text-text-secondary">To</span><span class="font-medium">United States</span></div>
+            <div class="flex justify-between"><span class="text-text-secondary">Purpose</span><span class="font-medium">Family Support</span></div>
+            <div class="flex justify-between"><span class="text-text-secondary">Timing</span><span class="font-medium">AutoUPI Suggested</span></div>
+            <div class="flex justify-between"><span class="text-text-secondary">FX Rate</span><span class="font-medium">₹84.00/USD</span></div>
+            <div class="border-t border-border pt-3 flex justify-between"><span class="text-text-secondary">Recipient gets</span><span class="font-bold text-success">$595.24</span></div>
+          </div>
+        </div>
+        <div class="card p-5">
+          <h3 class="font-semibold text-[14px] text-text-secondary uppercase tracking-wide mb-4">Intelligent Transfer Engine</h3>
+          <div class="space-y-2" id="demoSteps">
+            ${steps.map((s, i) => `
+              <div class="demo-step flex items-center gap-3 py-1.5 ${State.demoStep > i ? 'done' : ''} ${State.demoStep === i ? 'active' : ''}" id="demoStep${i}">
+                <div class="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 ${State.demoStep > i ? 'bg-success text-white' : State.demoStep === i ? 'bg-primary text-white' : 'bg-bg text-text-secondary'}" style="transition:all .3s"><i class="fa-solid ${s.icon} text-[10px]"></i></div>
+                <div><p class="text-[12px] font-semibold">${s.label}</p><p class="text-[10px] text-text-secondary">${s.desc}</p></div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+        <div class="card p-5">
+          <h3 class="font-semibold text-[14px] text-text-secondary uppercase tracking-wide mb-4">Transfer Status</h3>
+          <div class="space-y-3" id="demoStatus">
+            ${['KYC','Risk Check','FX','x402','Algorand'].map((s, i) => `<div class="flex items-center justify-between"><span class="text-[14px]">${s}</span><span class="badge ${State.demoStep >= 9 - i ? 'badge-success' : 'badge-neutral'} text-[12px]" id="demoStatus${i}">${State.demoStep >= 9 - i ? 'Done' : 'Pending'}</span></div>`).join('')}
+          </div>
+          <div class="mt-5 text-center">
+            <p class="text-[15px] font-bold" id="demoStatusText">${State.demoStep >= 10 ? 'Transfer ready' : 'Waiting to start'}</p>
+          </div>
+        </div>
+      </div>
+      <div class="text-center">
+        <button class="btn-primary px-8 py-3 text-[15px]" onclick="runDemo()" ${State.demoRunning ? 'disabled style="opacity:.6;cursor:not-allowed"' : ''}>
+          <i class="fa-solid fa-play mr-2"></i>${State.demoRunning ? 'Running...' : 'Run Autonomous Payment Demo'}
+        </button>
+      </div>
+      <div class="flex items-center justify-center gap-4 flex-wrap">
+        ${['x402','Algorand','USDC ASA','Autonomous Agent'].map(t => `<span class="badge badge-neutral text-[12px]">${t}</span>`).join('')}
+      </div>
+    </div>`;
+}
+
+function runDemo() {
+  if (State.demoRunning) return;
+  State.demoRunning = true;
+  State.demoStep = 0;
+  render();
+  const interval = setInterval(() => {
+    State.demoStep++;
+    render();
+    if (State.demoStep >= 10) {
+      clearInterval(interval);
+      State.demoRunning = false;
+      render();
+    }
+  }, 800);
+}
+
+// ===================================================================
+// FLOATING ASSISTANT BUTTON
+// ===================================================================
+function renderFloatingAssistant() {
+  if (State.page === 'assistant') return '';
+  return `<button onclick="navigate('assistant')" class="fixed bottom-20 md:bottom-6 right-6 w-12 h-12 rounded-full bg-primary text-white shadow-lg flex items-center justify-center hover:bg-primary-dark transition-colors z-50" style="box-shadow:0 4px 16px rgba(24,119,242,.35)"><i class="fa-solid fa-comment-dots text-lg"></i></button>`;
+}
+
+// ===================================================================
+// MAIN RENDER
+// ===================================================================
+function render() {
+  const pages = {
+    home: pageHome, send: pageSendMoney, transactions: pageTransactions,
+    insights: pageInsights, 'rate-alert': pageRateAlert, scheduled: pageScheduled,
+    notifications: pageNotifications, 'transfer-opportunity': pageTransferOpportunity,
+    assistant: pageAssistant, agent: pageAgent, x402: pageX402, wallet: pageWallet,
+    marketplace: pageMarketplace, compliance: pageCompliance, developers: pageDevelopers, demo: pageDemo,
+  };
+  const pageContent = (pages[State.page] || pageHome)();
+  document.getElementById('app').innerHTML = `
+    ${renderSidebar()}
+    ${renderTopNav()}
+    ${renderMobileDrawer()}
+    <main class="main-content md:ml-[240px] pt-14 md:pt-14 min-h-screen">
+      <div class="p-4 md:p-6 max-w-5xl mx-auto">${pageContent}</div>
+    </main>
+    ${renderMobileNav()}
+    ${renderDrawer()}
+    ${renderModal()}
+    ${renderFloatingAssistant()}`;
+  // Initialize chart if on insights page
+  if (State.page === 'insights') setTimeout(initFXChart, 50);
+}
+
+// Close dropdowns on outside click
+document.addEventListener('click', (e) => {
+  if (State.notifOpen && !e.target.closest('.relative')) { State.notifOpen = false; render(); }
+});
+
+// Initial render
+render();
+</script>
+</body>
+</html>
